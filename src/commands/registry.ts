@@ -1,6 +1,6 @@
 import { fileRead, fileWrite, fileEdit, fileDelete } from "./file";
 import { dirList } from "./dir";
-import { editorActive, diagnosticsGet, workspaceInfo } from "./editor";
+import { editorActive, editorReveal, diagnosticsGet, workspaceInfo } from "./editor";
 import {
   langDefinition,
   langReferences,
@@ -17,6 +17,7 @@ import { testList, testRun, testResults } from "./test";
 import {
   gitStatus,
   gitDiff,
+  gitShowDiff,
   gitLog,
   gitBlame,
   gitStage,
@@ -51,6 +52,7 @@ handlers.set("vscode.dir.list", (p) => dirList(p as Parameters<typeof dirList>[0
 
 // ── Phase 1: Editor context ──
 handlers.set("vscode.editor.active", () => editorActive());
+handlers.set("vscode.editor.reveal", (p) => editorReveal(p as Parameters<typeof editorReveal>[0]));
 handlers.set("vscode.diagnostics.get", (p) => diagnosticsGet(p as Parameters<typeof diagnosticsGet>[0]));
 handlers.set("vscode.workspace.info", () => workspaceInfo());
 
@@ -74,6 +76,7 @@ handlers.set("vscode.test.results", () => testResults());
 // ── Phase 3: Git ──
 handlers.set("vscode.git.status", () => gitStatus());
 handlers.set("vscode.git.diff", (p) => gitDiff(p as Parameters<typeof gitDiff>[0]));
+handlers.set("vscode.git.showDiff", (p) => gitShowDiff(p as Parameters<typeof gitShowDiff>[0]));
 handlers.set("vscode.git.log", (p) => gitLog(p as Parameters<typeof gitLog>[0]));
 handlers.set("vscode.git.blame", (p) => gitBlame(p as Parameters<typeof gitBlame>[0]));
 handlers.set("vscode.git.stage", (p) => gitStage(p as Parameters<typeof gitStage>[0]));

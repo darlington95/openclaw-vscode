@@ -1,6 +1,10 @@
 import * as vscode from "vscode";
 import { log } from "../logger";
 import { spawn } from "child_process";
+import * as path from "path";
+import * as os from "os";
+import { writeFile } from "fs/promises";
+import { resolveWorkspacePath } from "../security";
 
 // ─── Helpers ───
 
@@ -103,6 +107,85 @@ export async function gitDiff(params: GitDiffParams): Promise<{ diff: string }> 
   const result = await runGit(args, cwd);
   log(`git.diff: ${params.path ?? "all"} (staged=${params.staged ?? false}) → ${result.stdout.length} chars`);
   return { diff: result.stdout };
+}
+
+// ─── git.showDiff ───
+
+interface GitShowDiffParams {
+  /** Workspace-relative path (required). */
+  path: string;
+  /** Left-side git revision. Defaults to "HEAD". */
+  ref?: string;
+  /**
+   * true: compare <ref> vs. the index (what is staged).
+   * false (default): compare <ref> vs. the working tree (all current changes).
+   */
+  staged?: boolean;
+}
+
+/**
+ * Open the built-in VS Code diff editor for a file: left side = content at
+ * <ref> (default HEAD), right side = working tree (or index when staged).
+ * Companion to `git.diff` (which returns diff text for chat); this one is the
+ * "show me exactly what changed, spatially" primitive.
+ *
+ * Limitations (v1): the left side is materialized as a temp file in the OS
+ * temp dir (language detection keeps the original extension); binary files
+ * and content beyond the 200 KB runGit cap are not handled specially.
+ */
+export async function gitShowDiff(
+  params: GitShowDiffParams
+): Promise<{ ok: true; title: string; left: string; right: string }> {
+  const cwd = getCwd();
+  const ref = params.ref ?? "HEAD";
+  const base = path.basename(params.path);
+
+  // Left side: content at <ref>:<path>. Missing (new/untracked file) → empty,
+  // so the diff shows everything as added.
+  const headRes = await runGit(["show", `${ref}:${params.path}`], cwd);
+  const leftContent = headRes.exitCode === 0 ? headRes.stdout : "";
+  if (headRes.exitCode !== 0) {
+    log(`git.showDiff: "${ref}:${params.path}" not found → left side empty (new file?)`);
+  }
+  if (leftContent.length >= MAX_OUTPUT) {
+    log(`git.showDiff: left content hit the ${MAX_OUTPUT}-char cap; diff may be truncated`);
+  }
+
+  let rightUri: vscode.Uri;
+  let rightLabel: string;
+  let rightTmpPath: string | null = null;
+
+  if (params.staged) {
+    // Right side = index version (:path).
+    const idxRes = await runGit(["show", `:${params.path}`], cwd);
+    if (idxRes.exitCode !== 0) {
+      throw new Error(`No staged/index version for: ${params.path}`);
+    }
+    const ext = path.extname(base);
+    rightTmpPath = path.join(os.tmpdir(), `openclaw-diff-${Date.now()}-R${ext}`);
+    await writeFile(rightTmpPath, idxRes.stdout, "utf8");
+    rightUri = vscode.Uri.file(rightTmpPath);
+    rightLabel = "index";
+  } else {
+    rightUri = resolveWorkspacePath(params.path);
+    try {
+      await vscode.workspace.fs.stat(rightUri);
+    } catch {
+      throw new Error(`File not found in workspace: ${params.path}`);
+    }
+    rightLabel = "working tree";
+  }
+
+  const ext = path.extname(base);
+  const leftTmpPath = path.join(os.tmpdir(), `openclaw-diff-${Date.now()}-L${ext}`);
+  await writeFile(leftTmpPath, leftContent, "utf8");
+  const leftUri = vscode.Uri.file(leftTmpPath);
+
+  const title = `${base} (${ref} ↔ ${rightLabel})`;
+  await vscode.commands.executeCommand("vscode.diff", leftUri, rightUri, title);
+
+  log(`git.showDiff: ${params.path} → ${title}${rightTmpPath ? " (staged)" : ""}`);
+  return { ok: true, title, left: ref, right: params.staged ? "index" : "working tree" };
 }
 
 // ─── git.log ───

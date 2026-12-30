@@ -2,7 +2,7 @@
   "name": "openclaw-node-vscode",
   "displayName": "OpenClaw Node for VS Code",
   "description": "Secure workspace bridge between OpenClaw Gateway and VS Code — file operations, search, and diagnostics via VS Code API sandbox.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "xiaoyaner-home",
   "license": "MIT",
   "repository": {
@@ -12,18 +12,43 @@
   "engines": {
     "vscode": "^1.85.0"
   },
-  "categories": ["Other"],
-  "activationEvents": ["onStartupFinished"],
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
-      { "command": "openclaw.connect", "title": "OpenClaw: Connect" },
-      { "command": "openclaw.disconnect", "title": "OpenClaw: Disconnect" },
-      { "command": "openclaw.showLog", "title": "OpenClaw: Show Log" },
-      { "command": "openclaw.toggleReadOnly", "title": "OpenClaw: Toggle Read-Only" },
-      { "command": "openclaw.settings", "title": "OpenClaw: Settings" },
-      { "command": "openclaw.agentSetup", "title": "OpenClaw: Agent Setup" },
-      { "command": "openclaw.setup", "title": "OpenClaw: Setup Wizard" }
+      {
+        "command": "openclaw.connect",
+        "title": "OpenClaw: Connect"
+      },
+      {
+        "command": "openclaw.disconnect",
+        "title": "OpenClaw: Disconnect"
+      },
+      {
+        "command": "openclaw.showLog",
+        "title": "OpenClaw: Show Log"
+      },
+      {
+        "command": "openclaw.toggleReadOnly",
+        "title": "OpenClaw: Toggle Read-Only"
+      },
+      {
+        "command": "openclaw.settings",
+        "title": "OpenClaw: Settings"
+      },
+      {
+        "command": "openclaw.agentSetup",
+        "title": "OpenClaw: Agent Setup"
+      },
+      {
+        "command": "openclaw.setup",
+        "title": "OpenClaw: Setup Wizard"
+      }
     ],
     "viewsContainers": {
       "panel": [
@@ -93,8 +118,17 @@
         },
         "openclaw.terminal.allowlist": {
           "type": "array",
-          "items": { "type": "string" },
-          "default": ["git", "npm", "pnpm", "npx", "node", "tsc"],
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "git",
+            "npm",
+            "pnpm",
+            "npx",
+            "node",
+            "tsc"
+          ],
           "description": "Allowed terminal commands (only effective when terminal is enabled)"
         },
         "openclaw.commandTimeout": {
@@ -115,7 +149,11 @@
         "openclaw.agent.defaultMode": {
           "type": "string",
           "default": "agent",
-          "enum": ["agent", "plan", "ask"],
+          "enum": [
+            "agent",
+            "plan",
+            "ask"
+          ],
           "description": "Default agent mode (agent=full, plan=design first, ask=read-only)"
         },
         "openclaw.agent.defaultModel": {

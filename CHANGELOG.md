@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0] - 2026-12-30 (darlington95 fork)
+
+### Added
+- **`vscode.editor.reveal`**: open a workspace file and reveal a specific
+  1-based line/range (`path`, `line`, `column`, `endLine`, `preview`).
+  The "show me exactly here" primitive for agent-driven workflows: instead
+  of pasting code into chat, the agent surfaces results at a precise editor
+  location (tab + line), leveraging the human's spatial cognition.
+- **`vscode.git.showDiff`**: open the built-in VS Code diff editor for a
+  file (`path`, `staged?`, `ref?`). Left side = content at `ref` (default
+  HEAD, materialized as an OS-temp file; new files diff against empty),
+  right side = working tree, or the index when `staged: true`.
+  Companion to `git.diff` (text for chat) — this is the spatial variant.
+
 ## [0.3.0] - 2026-05-29
 
 First release of the `utrumsit/openclaw-vscode` fork, picking up upstream

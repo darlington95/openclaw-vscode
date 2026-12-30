@@ -47,10 +47,10 @@ Full coverage of the development workflow:
 | Category | Commands |
 |----------|----------|
 | **File Operations** | `read`, `write`, `edit`, `delete`, `list` |
-| **Editor** | `openFiles`, `selections`, `context` (active file + cursor position) |
+| **Editor** | `openFiles`, `selections`, `context` (active file + cursor position), `reveal` (open file at a line/range) |
 | **Language Intelligence** | `definition`, `references`, `hover`, `symbols`, `rename`, `codeActions`, `applyCodeAction`, `format` |
 | **Diagnostics** | `get` (errors/warnings from all open files) |
-| **Git** | `status`, `diff`, `log`, `blame`, `stage`, `unstage`, `commit`, `stash` |
+| **Git** | `status`, `diff`, `showDiff` (built-in diff editor), `log`, `blame`, `stage`, `unstage`, `commit`, `stash` |
 | **Testing** | `list`, `run`, `results` |
 | **Debug** | `launch`, `stop`, `breakpoint`, `evaluate`, `stackTrace`, `variables`, `status` |
 | **Agent** | `status`, `run`, `setup` (Cursor Agent CLI integration) |
@@ -133,6 +133,7 @@ All commands are invoked through the OpenClaw Node protocol (`node.invoke.reques
 | Command | Parameters | Description |
 |---------|-----------|-------------|
 | `editor.context` | — | Get active file, cursor position, selection |
+| `editor.reveal` | `path`, `line?`, `column?`, `endLine?` | Open file and reveal a 1-based line/range |
 | `editor.openFiles` | — | List all open editor tabs |
 | `editor.selections` | — | Get selections from all editors |
 
@@ -161,6 +162,7 @@ All commands are invoked through the OpenClaw Node protocol (`node.invoke.reques
 |---------|-----------|-------------|
 | `git.status` | — | Working tree status |
 | `git.diff` | `path?`, `staged?` | View diffs |
+| `git.showDiff` | `path`, `staged?`, `ref?` | Open built-in diff editor (`ref` ↔ working tree/index) |
 | `git.log` | `count?`, `path?` | Commit history |
 | `git.blame` | `path` | Line-by-line blame |
 | `git.stage` | `paths[]` | Stage files |
