@@ -1,9 +1,69 @@
 import * as vscode from "vscode";
+import { log, logWarn } from "./logger";
+
+/** SecretStorage key for the gateway token (OS keychain-backed). */
+export const GATEWAY_TOKEN_SECRET_KEY = "***";
+
+let resolvedToken = "";
+
+export function setResolvedToken(token: string): void {
+  resolvedToken = token;
+}
+
+export function getResolvedToken(): string {
+  return resolvedToken;
+}
+
+/**
+ * Resolve the gateway token from VS Code SecretStorage (macOS Keychain /
+ * Windows DPAPI / Linux Secret Service). Migrates a legacy plaintext
+ * `openclaw.gatewayToken` setting on first run: copies it into SecretStorage
+ * and removes the settings.json entry.
+ */
+export async function resolveGatewayToken(
+  context: vscode.ExtensionContext
+): Promise<string> {
+  const cfg = vscode.workspace.getConfiguration("openclaw");
+  const legacy = cfg.get<string>("gatewayToken", "");
+  try {
+    const secret = await context.secrets.get(GATEWAY_TOKEN_SECRET_KEY);
+    if (secret) {
+      resolvedToken = secret;
+      return secret;
+    }
+    if (legacy) {
+      await context.secrets.store(GATEWAY_TOKEN_SECRET_KEY, legacy);
+      resolvedToken = legacy;
+      log("Migrated gatewayToken from settings.json to secure storage");
+      try {
+        await cfg.update(
+          "gatewayToken",
+          undefined,
+          vscode.ConfigurationTarget.Global
+        );
+      } catch (cleanupErr) {
+        // Migration succeeded; a leftover legacy entry is harmless
+        // (the secret wins) and will be retried on next activation.
+        logWarn(
+          `Kept legacy gatewayToken setting after migration cleanup failed: ${cleanupErr}`
+        );
+      }
+      return legacy;
+    }
+  } catch (err) {
+    // SecretStorage unavailable (e.g. corrupted store): never block
+    // activation — fall back to the legacy setting when present.
+    logWarn(`SecretStorage unavailable, using settings fallback: ${err}`);
+    resolvedToken = legacy;
+    return legacy;
+  }
+  resolvedToken = "";
+  return "";
+}
 
 export interface OpenClawConfig {
   gatewayHost: string;
   gatewayPort: number;
-  gatewayToken: string;
   gatewayTls: boolean;
   autoConnect: boolean;
   displayName: string;
@@ -25,7 +85,6 @@ export function getConfig(): OpenClawConfig {
   return {
     gatewayHost: cfg.get<string>("gatewayHost", "127.0.0.1"),
     gatewayPort: cfg.get<number>("gatewayPort", 18789),
-    gatewayToken: cfg.get<string>("gatewayToken", ""),
     gatewayTls: cfg.get<boolean>("gatewayTls", false),
     autoConnect: cfg.get<boolean>("autoConnect", false),
     displayName: cfg.get<string>("displayName", "VS Code"),

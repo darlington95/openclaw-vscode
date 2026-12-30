@@ -2,7 +2,7 @@
   "name": "openclaw-node-vscode",
   "displayName": "OpenClaw Node for VS Code",
   "description": "Secure workspace bridge between OpenClaw Gateway and VS Code — file operations, search, and diagnostics via VS Code API sandbox.",
-  "version": "0.4.0",
+  "version": "0.5.1",
   "publisher": "xiaoyaner-home",
   "license": "MIT",
   "repository": {
@@ -84,7 +84,7 @@
         "openclaw.gatewayToken": {
           "type": "string",
           "default": "",
-          "description": "Gateway authentication token"
+          "description": "Gateway authentication token (legacy location; migrated to VS Code secure storage on first activation)"
         },
         "openclaw.gatewayTls": {
           "type": "boolean",

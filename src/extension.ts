@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { GatewayClient, type ConnectionState } from "./gateway-client";
-import { getConfig } from "./config";
+import { getConfig, resolveGatewayToken, getResolvedToken } from "./config";
 import { getRegisteredCommands, dispatchCommand } from "./commands/registry";
 import { createStatusBar, updateState, dispose as disposeStatusBar } from "./status-bar";
 import { log, logError, getOutputChannel, dispose as disposeLogger } from "./logger";
@@ -11,13 +11,13 @@ import { showSetupWizard } from "./setup-wizard";
 
 let client: GatewayClient | null = null;
 
-function createClient(): GatewayClient {
+function createClient(token: string): GatewayClient {
   const cfg = getConfig();
   return new GatewayClient({
     host: cfg.gatewayHost,
     port: cfg.gatewayPort,
     tls: cfg.gatewayTls,
-    token: cfg.gatewayToken || undefined,
+    token: token || undefined,
     displayName: cfg.displayName,
     commands: getRegisteredCommands(),
     caps: ["vscode"],
@@ -40,7 +40,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(
     vscode.commands.registerCommand("openclaw.connect", () => {
       if (client) client.stop();
-      client = createClient();
+      client = createClient(getResolvedToken());
       client.start();
     }),
 
@@ -88,12 +88,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     })
   );
 
+  // Resolve the gateway token from SecretStorage (migrates legacy settings)
+  await resolveGatewayToken(context);
+
   // Auto-connect if configured (with retry — Cursor may load settings late)
   const tryAutoConnect = () => {
     const cfg = getConfig();
-    log(`autoConnect=${cfg.autoConnect}, host=${cfg.gatewayHost}, token=${cfg.gatewayToken ? "***" : "(empty)"}`);
-    if (cfg.autoConnect && cfg.gatewayToken) {
-      client = createClient();
+    const token = getResolvedToken();
+    log(`autoConnect=${cfg.autoConnect}, host=${cfg.gatewayHost}, token=${token ? "***" : "(empty)"}`);
+    if (cfg.autoConnect && token) {
+      client = createClient(token);
       client.start();
       return true;
     }
@@ -112,8 +116,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   }
 
   // First-run: show setup wizard if no token configured
-  const initialCfg = getConfig();
-  if (!initialCfg.gatewayToken) {
+  if (!getResolvedToken()) {
     const choice = await vscode.window.showInformationMessage(
       "Welcome to OpenClaw! Set up your Gateway connection to get started.",
       "Run Setup",

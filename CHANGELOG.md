@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.1] - 2026-12-30 (darlington95 fork)
+
+### Fixed
+- **`vscode.git.showDiff` now pins the diff tab** (`preview: false` + explicit
+  view column): consecutive showDiff calls no longer replace each other, so
+  multiple diff editors can stay open side by side. Previously the command
+  followed preview-tab semantics and only the last diff remained.
+
+## [0.5.0] - 2026-12-30 (darlington95 fork)
+
+### Changed
+- **Gateway token moved to VS Code SecretStorage** (OS keychain: macOS
+  Keychain / Windows DPAPI / Linux Secret Service) instead of plaintext
+  `settings.json`. A legacy `openclaw.gatewayToken` setting is migrated
+  automatically on first activation and then removed from settings.
+  Secrets are machine-local and not covered by Settings Sync; headless Linux
+  without a secret service falls back to plaintext (no regression).
+  Setup wizard and Settings panel now read/write the token via SecretStorage.
+  Token resolution never blocks activation: on SecretStorage failure it falls
+  back to the legacy setting and logs a warning (Murphy-proofing).
+
 ## [0.4.0] - 2026-12-30 (darlington95 fork)
 
 ### Added

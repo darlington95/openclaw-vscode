@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { log } from "./logger";
 import { agentStatus, getEnhancedEnv } from "./commands/agent";
+import { GATEWAY_TOKEN_SECRET_KEY, setResolvedToken } from "./config";
 
 let panel: vscode.WebviewPanel | null = null;
 
@@ -15,6 +16,8 @@ export async function showSetupWizard(context: vscode.ExtensionContext): Promise
   });
 
   const cfg = vscode.workspace.getConfiguration("openclaw");
+  const secretToken =
+    (await context.secrets.get(GATEWAY_TOKEN_SECRET_KEY)) ?? "";
 
   panel.webview.html = getWizardHtml({
     isCursor,
@@ -22,7 +25,7 @@ export async function showSetupWizard(context: vscode.ExtensionContext): Promise
     cliVersion: cli.cliVersion || "",
     gatewayHost: cfg.get("gatewayHost", "127.0.0.1"),
     gatewayPort: cfg.get("gatewayPort", 18789),
-    gatewayToken: cfg.get("gatewayToken", ""),
+    gatewayToken: secretToken,
     gatewayTls: cfg.get("gatewayTls", false),
     autoConnect: cfg.get("autoConnect", false),
     displayName: cfg.get("displayName", "VS Code"),
@@ -45,7 +48,12 @@ export async function showSetupWizard(context: vscode.ExtensionContext): Promise
       const c = vscode.workspace.getConfiguration("openclaw");
       await c.update("gatewayHost", d.gatewayHost, vscode.ConfigurationTarget.Global);
       await c.update("gatewayPort", Number(d.gatewayPort), vscode.ConfigurationTarget.Global);
-      await c.update("gatewayToken", d.gatewayToken, vscode.ConfigurationTarget.Global);
+      // Token lives in SecretStorage (OS keychain), not settings.json
+      await context.secrets.store(GATEWAY_TOKEN_SECRET_KEY, d.gatewayToken);
+      setResolvedToken(d.gatewayToken);
+      if (c.inspect("gatewayToken")?.globalValue !== undefined) {
+        await c.update("gatewayToken", undefined, vscode.ConfigurationTarget.Global);
+      }
       await c.update("gatewayTls", d.gatewayTls, vscode.ConfigurationTarget.Global);
       await c.update("autoConnect", d.autoConnect, vscode.ConfigurationTarget.Global);
       await c.update("displayName", d.displayName, vscode.ConfigurationTarget.Global);

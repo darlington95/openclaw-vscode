@@ -1,9 +1,10 @@
 import * as vscode from "vscode";
 import { log } from "./logger";
+import { GATEWAY_TOKEN_SECRET_KEY, setResolvedToken } from "./config";
 
 let panel: vscode.WebviewPanel | null = null;
 
-export function showSettingsPanel(context: vscode.ExtensionContext): void {
+export async function showSettingsPanel(context: vscode.ExtensionContext): Promise<void> {
   if (panel) {
     panel.reveal();
     return;
@@ -17,11 +18,13 @@ export function showSettingsPanel(context: vscode.ExtensionContext): void {
   );
 
   const cfg = vscode.workspace.getConfiguration("openclaw");
+  const secretToken =
+    (await context.secrets.get(GATEWAY_TOKEN_SECRET_KEY)) ?? "";
 
   panel.webview.html = getHtml({
     gatewayHost: cfg.get<string>("gatewayHost", "127.0.0.1"),
     gatewayPort: cfg.get<number>("gatewayPort", 18789),
-    gatewayToken: cfg.get<string>("gatewayToken", ""),
+    gatewayToken: secretToken,
     gatewayTls: cfg.get<boolean>("gatewayTls", false),
     autoConnect: cfg.get<boolean>("autoConnect", false),
     displayName: cfg.get<string>("displayName", "VS Code"),
@@ -42,7 +45,12 @@ export function showSettingsPanel(context: vscode.ExtensionContext): void {
       const cfg = vscode.workspace.getConfiguration("openclaw");
       await cfg.update("gatewayHost", data.gatewayHost, vscode.ConfigurationTarget.Global);
       await cfg.update("gatewayPort", Number(data.gatewayPort), vscode.ConfigurationTarget.Global);
-      await cfg.update("gatewayToken", data.gatewayToken, vscode.ConfigurationTarget.Global);
+      // Token lives in SecretStorage (OS keychain), not settings.json
+      await context.secrets.store(GATEWAY_TOKEN_SECRET_KEY, data.gatewayToken);
+      setResolvedToken(data.gatewayToken);
+      if (cfg.inspect("gatewayToken")?.globalValue !== undefined) {
+        await cfg.update("gatewayToken", undefined, vscode.ConfigurationTarget.Global);
+      }
       await cfg.update("gatewayTls", data.gatewayTls, vscode.ConfigurationTarget.Global);
       await cfg.update("autoConnect", data.autoConnect, vscode.ConfigurationTarget.Global);
       await cfg.update("displayName", data.displayName, vscode.ConfigurationTarget.Global);

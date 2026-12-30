@@ -182,7 +182,13 @@ export async function gitShowDiff(
   const leftUri = vscode.Uri.file(leftTmpPath);
 
   const title = `${base} (${ref} ↔ ${rightLabel})`;
-  await vscode.commands.executeCommand("vscode.diff", leftUri, rightUri, title);
+  // Pin the tab: without options, `vscode.diff` follows preview-tab
+  // semantics and a second showDiff replaces the first one. Note the 4th
+  // command argument is `columnOrOptions` (a ViewColumn or an options
+  // object) — passing ViewColumn.Active (-1) is rejected.
+  await vscode.commands.executeCommand("vscode.diff", leftUri, rightUri, title, {
+    preview: false,
+  });
 
   log(`git.showDiff: ${params.path} → ${title}${rightTmpPath ? " (staged)" : ""}`);
   return { ok: true, title, left: ref, right: params.staged ? "index" : "working tree" };

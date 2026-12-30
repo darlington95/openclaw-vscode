@@ -214,10 +214,26 @@ All settings are under `openclaw.*` in VS Code settings, or use the Settings pan
 |---------|---------|-------------|
 | `openclaw.gatewayHost` | `""` | Gateway hostname or IP |
 | `openclaw.gatewayPort` | `18789` | Gateway WebSocket port |
-| `openclaw.gatewayToken` | `""` | Authentication token |
+| `openclaw.gatewayToken` | `""` | Authentication token (legacy — see "Token storage" below) |
 | `openclaw.gatewayTls` | `false` | Use wss:// instead of ws:// |
 | `openclaw.autoConnect` | `true` | Connect on startup |
 | `openclaw.displayName` | `""` | Node display name (shown in `nodes status`) |
+
+#### Token storage
+
+The gateway token is kept in **VS Code SecretStorage**, not in `settings.json`:
+
+- **macOS**: Keychain · **Windows**: DPAPI (per-user) · **Linux**: Secret Service
+  (GNOME Keyring / KDE Wallet). On headless Linux without a secret service,
+  VS Code falls back to plaintext storage (no regression vs. settings.json).
+- A legacy plaintext `openclaw.gatewayToken` setting is **migrated automatically**
+  on first activation with 0.5.0+: copied into SecretStorage, then removed from
+  `settings.json`.
+- Secrets are **machine-local** and **not covered by Settings Sync**. On another
+  machine, run `OpenClaw: Setup` again to store the token there.
+- Protects the token from sync/git/backup leakage. It does **not** protect
+  against malicious processes running as the same OS user (same trust model as
+  the keychain/DPAPI itself).
 
 ### Security
 
