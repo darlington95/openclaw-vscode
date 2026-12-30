@@ -47,7 +47,7 @@ Full coverage of the development workflow:
 | Category | Commands |
 |----------|----------|
 | **File Operations** | `read`, `write`, `edit`, `delete`, `list` |
-| **Editor** | `openFiles`, `selections`, `context` (active file + cursor position), `reveal` (open file at a line/range) |
+| **Editor** | `openFiles`, `selections`, `context` (active file + cursor position), `reveal` (open file at a line/range), `close` (close reveal/showDiff tabs) |
 | **Language Intelligence** | `definition`, `references`, `hover`, `symbols`, `rename`, `codeActions`, `applyCodeAction`, `format` |
 | **Diagnostics** | `get` (errors/warnings from all open files) |
 | **Git** | `status`, `diff`, `showDiff` (built-in diff editor), `log`, `blame`, `stage`, `unstage`, `commit`, `stash` |
@@ -134,6 +134,7 @@ All commands are invoked through the OpenClaw Node protocol (`node.invoke.reques
 |---------|-----------|-------------|
 | `editor.context` | — | Get active file, cursor position, selection |
 | `editor.reveal` | `path`, `line?`, `column?`, `endLine?` | Open file and reveal a 1-based line/range |
+| `editor.close` | `path?`, `all?`, `force?` | Close tabs opened by `reveal`/`showDiff` (user tabs untouched; dirty tabs skipped unless `force`) |
 | `editor.openFiles` | — | List all open editor tabs |
 | `editor.selections` | — | Get selections from all editors |
 

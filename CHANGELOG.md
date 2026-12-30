@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0] - 2026-12-30 (darlington95 fork)
+
+### Added
+- **`vscode.editor.close`**: close editor tabs opened by `editor.reveal` /
+  `git.showDiff` (`path` or `all: true`, optional `force`). Only tabs the
+  extension itself opened are tracked (a tab already open when reveal/diff
+  ran belongs to the user and is never closed; for diffs only the unique
+  temp-file side is matched). Dirty tabs are **skipped by default** and
+  reported in the result, so unsaved edits are never lost silently;
+  `force: true` closes them through the native flow. Tracking prunes
+  automatically when tabs close by other means.
+
 ## [0.5.1] - 2026-12-30 (darlington95 fork)
 
 ### Fixed

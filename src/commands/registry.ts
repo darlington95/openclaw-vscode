@@ -1,6 +1,6 @@
 import { fileRead, fileWrite, fileEdit, fileDelete } from "./file";
 import { dirList } from "./dir";
-import { editorActive, editorReveal, diagnosticsGet, workspaceInfo } from "./editor";
+import { editorActive, editorReveal, editorClose, diagnosticsGet, workspaceInfo } from "./editor";
 import {
   langDefinition,
   langReferences,
@@ -53,6 +53,7 @@ handlers.set("vscode.dir.list", (p) => dirList(p as Parameters<typeof dirList>[0
 // ── Phase 1: Editor context ──
 handlers.set("vscode.editor.active", () => editorActive());
 handlers.set("vscode.editor.reveal", (p) => editorReveal(p as Parameters<typeof editorReveal>[0]));
+handlers.set("vscode.editor.close", (p) => editorClose(p as Parameters<typeof editorClose>[0]));
 handlers.set("vscode.diagnostics.get", (p) => diagnosticsGet(p as Parameters<typeof diagnosticsGet>[0]));
 handlers.set("vscode.workspace.info", () => workspaceInfo());
 

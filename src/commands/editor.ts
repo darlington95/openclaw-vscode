@@ -1,6 +1,13 @@
 import * as vscode from "vscode";
 import { log } from "../logger";
 import { resolveWorkspacePath } from "../security";
+import {
+  entries,
+  entriesForPath,
+  isUriOpen,
+  tabsForEntry,
+  trackOpened,
+} from "../tracked-tabs";
 
 export async function editorActive(): Promise<{
   path: string | null;
@@ -124,12 +131,79 @@ export async function editorReveal(
   const endChar = doc.lineAt(endLine).text.length;
   const range = new vscode.Range(startLine, startChar, endLine, endChar);
 
+  const wasOpen = isUriOpen(uri.toString());
   const editor = await vscode.window.showTextDocument(doc, {
     selection: new vscode.Selection(range.start, range.end),
     preview: params.preview ?? false,
   });
   editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+  if (!wasOpen) trackOpened(params.path, [uri]);
 
   log(`editor.reveal: ${params.path}:${startLine + 1}${params.endLine ? `-${endLine + 1}` : ""}`);
   return { ok: true, path: params.path, line: startLine + 1, endLine: endLine + 1 };
+}
+
+export interface EditorCloseParams {
+  /** Workspace-relative path, same convention as reveal/showDiff. */
+  path?: string;
+  /** Close every tracked tab. */
+  all?: boolean;
+  /** Close dirty tabs too (native flow); default: skip + report them. */
+  force?: boolean;
+}
+
+export async function editorClose(
+  params: EditorCloseParams
+): Promise<{
+  ok: true;
+  closed: string[];
+  skippedDirty: string[];
+  notFound: string[];
+}> {
+  const closed: string[] = [];
+  const skippedDirty: string[] = [];
+  const notFound: string[] = [];
+
+  let matched: Array<{ path: string; uris: string[] }>;
+  if (params.all) {
+    matched = entries();
+  } else if (params.path) {
+    let uriStr: string | undefined;
+    try {
+      uriStr = resolveWorkspacePath(params.path).toString();
+    } catch {
+      // Unresolvable presented path: match by string only.
+    }
+    matched = entriesForPath(params.path, uriStr).map((e) => ({
+      path: e.path,
+      uris: [...e.uris],
+    }));
+    if (matched.length === 0) notFound.push(params.path);
+  } else {
+    throw new Error("Either 'path' or 'all' is required");
+  }
+
+  const toClose: vscode.Tab[] = [];
+  for (const entry of matched) {
+    const tabs = tabsForEntry(entry);
+    if (tabs.length === 0) {
+      notFound.push(entry.path);
+      continue;
+    }
+    if (tabs.some((t) => t.isDirty) && !params.force) {
+      // Never lose unsaved edits silently: leave the tab open and report.
+      skippedDirty.push(entry.path);
+      continue;
+    }
+    toClose.push(...tabs);
+    closed.push(entry.path);
+  }
+
+  if (toClose.length > 0) {
+    await vscode.window.tabGroups.close(toClose);
+  }
+  log(
+    `editor.close: closed=${closed.length} skippedDirty=${skippedDirty.length} notFound=${notFound.length}${params.force ? " (force)" : ""}`
+  );
+  return { ok: true, closed, skippedDirty, notFound };
 }

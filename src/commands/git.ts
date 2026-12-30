@@ -5,6 +5,7 @@ import * as path from "path";
 import * as os from "os";
 import { writeFile } from "fs/promises";
 import { resolveWorkspacePath } from "../security";
+import { trackOpened } from "../tracked-tabs";
 
 // ─── Helpers ───
 
@@ -189,6 +190,13 @@ export async function gitShowDiff(
   await vscode.commands.executeCommand("vscode.diff", leftUri, rightUri, title, {
     preview: false,
   });
+
+  // Track for vscode.editor.close. Only the temp-file side(s) are unique to
+  // this diff tab; the workspace right side may belong to a user tab, so it
+  // is deliberately not recorded.
+  const trackedUris = [leftUri];
+  if (rightTmpPath) trackedUris.push(rightUri);
+  trackOpened(params.path, trackedUris);
 
   log(`git.showDiff: ${params.path} → ${title}${rightTmpPath ? " (staged)" : ""}`);
   return { ok: true, title, left: ref, right: params.staged ? "index" : "working tree" };
